@@ -195,7 +195,7 @@ async function videoUi(){
     D.video={id};save();$('vm').textContent='✓ Kaydedildi. Siteye göndermek için üstteki "Değişiklikleri yayınla" düğmesine basın.';show(id)};
   $('vx').onclick=()=>{delete D.video;save();videoUi()};
   if(cv){show(cv);return}
-  try{const h=await fetch(SITE+'index.html?_='+Date.now()).then(r=>r.text());const m=h.match(/youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})/);
+  try{const h=await fetch(SITE+'index.html?_='+Date.now()).then(r=>r.text());const m=h.match(/data-yt="([A-Za-z0-9_-]{11})"/)||h.match(/youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})/);
     if(m){$('vm').textContent='Sitede şu an gösterilen video:';show(m[1])}}catch(e){}
 }
 function ayar(){
@@ -256,9 +256,10 @@ async function publish(){
       D.degisiklikler[pg].forEach(ch=>{const el=els.find(e=>norm(e.textContent)===ch.ot);if(el){el.innerHTML=ch.nh;ok++}else miss++});
       f.text=ser(doc);f.dirty=true;
     }
-    if(D.video){const f=await getF('index.html');const re=/(youtube-nocookie\.com\/embed\/)[A-Za-z0-9_-]{11}/;
-      if(!re.test(f.text))throw new Error('Ana sayfada video çerçevesi bulunamadı.');
-      f.text=f.text.replace(re,'$1'+D.video.id);f.dirty=true;ok++}
+    if(D.video){const f=await getF('index.html');
+      const m=f.text.match(/data-yt="([A-Za-z0-9_-]{11})"/)||f.text.match(/youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})/);
+      if(!m)throw new Error('Ana sayfada video alanı bulunamadı.');
+      f.text=f.text.split(m[1]).join(D.video.id);f.dirty=true;ok++}
     if(nNew){
       const nowD=new Date(),today={iso:nowD.toISOString().slice(0,10),tr:nowD.getDate()+' '+AYLAR[nowD.getMonth()]+' '+nowD.getFullYear()};
       const idx=await getF('index.html'),sm=await getF('sitemap.xml');
