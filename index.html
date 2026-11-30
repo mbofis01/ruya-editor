@@ -83,15 +83,16 @@ async function loadPages(){
 }
 function setDirty(v){$('dirty').textContent=v?'● Yayınlanmamış değişiklik var':''}
 function save(){try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){}setDirty(true)}
-function nChanges(){return Object.values(D.degisiklikler).reduce((s,a)=>s+a.length,0)}
+function nChanges(){return Object.values(D.degisiklikler).reduce((s,a)=>s+a.length,0)+(D.video?1:0)}
 function render(){
   const s=$('side');
-  s.innerHTML='<h3>Düzenle</h3><button class="it '+(mode==='sayfa'?'on':'')+'" data-m="sayfa">Sayfa metinleri <small>(tüm site)</small></button><button class="it '+(mode==='yeni'?'on':'')+'" data-m="yeni">Yeni makale ekle</button><button class="it '+(mode==='ayar'?'on':'')+'" data-m="ayar">GitHub bağlantısı</button>'+
+  s.innerHTML='<h3>Düzenle</h3><button class="it '+(mode==='sayfa'?'on':'')+'" data-m="sayfa">Sayfa metinleri <small>(tüm site)</small></button><button class="it '+(mode==='yeni'?'on':'')+'" data-m="yeni">Yeni makale ekle</button><button class="it '+(mode==='video'?'on':'')+'" data-m="video">YouTube videosu</button><button class="it '+(mode==='ayar'?'on':'')+'" data-m="ayar">GitHub bağlantısı</button>'+
    (mode==='yeni'?'<h3>Yayınlanacak makaleler</h3>'+(D.yeni.map((a,i)=>'<button class="it '+(cur===i?'on':'')+'" data-k="'+i+'">'+esc(a.title)+'</button>').join('')||'<div class="note" style="margin:6px 10px">Henüz yok.</div>')+'<button class="btn" style="width:100%;margin-top:8px" id="new">+ Yeni makale</button>':'');
   s.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;cur=null;render()});
   s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{cur=+b.dataset.k;render()});
   if($('new'))$('new').onclick=()=>{D.yeni.push({slug:'yeni-yazi-'+(D.yeni.length+1),title:'Yeni makale',desc:'',body:'<h2>Başlık</h2><p>Metni buraya yazın.</p>'});cur=D.yeni.length-1;save();render()};
   if(mode==='ayar')return ayar();
+  if(mode==='video')return videoUi();
   if(mode==='sayfa')return visual();
   if(cur===null)return $('main').innerHTML='<h2 style="margin-top:0">Yeni makale ekle</h2><p>Sol taraftaki <b>+ Yeni makale</b> düğmesiyle sıfırdan bir makale yazın. Makale <b>Rüya yazıları</b> bölümünün sonuna eklenir; kendi sayfası, ana sayfada kartı ve site haritası kaydı otomatik oluşur. Var olan yazıları değiştirmek için <b>Sayfa metinleri</b> bölümünü kullanın.</p><p class="note">Hazır olunca üstteki <b>Değişiklikleri yayınla</b> düğmesine basın.</p>';
   art(D.yeni[cur]);
@@ -183,6 +184,20 @@ async function gh(path,opt){opt=opt||{};const c=ghCfg();
 const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 const ser=doc=>'<!doctype html>\n'+doc.documentElement.outerHTML+'\n';
 const parse=t=>new DOMParser().parseFromString(t,'text/html');
+function ytId(u){u=String(u||'').trim();let m=u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/live\/|\/shorts\/)([A-Za-z0-9_-]{11})/);if(m)return m[1];return /^[A-Za-z0-9_-]{11}$/.test(u)?u:''}
+async function videoUi(){
+  const cv=D.video?D.video.id:'';
+  $('main').innerHTML='<h2 style="margin-top:0">YouTube videosu</h2><p>Ana sayfadaki <b>Canlı yayınlar</b> bölümünde gösterilen video burada değiştirilir. Yeni videonun YouTube bağlantısını yapıştırın.</p>'+
+  '<label>Video bağlantısı</label><input type="text" id="vu" value="'+(cv?esc('https://youtu.be/'+cv):'')+'" placeholder="https://youtu.be/...">'+
+  '<div class="row"><button class="btn" id="vs">Videoyu ayarla</button><button class="btn red" id="vx">Değişikliği geri al</button></div><div class="note" id="vm"></div><div id="vp" style="margin-top:14px;max-width:560px"></div>';
+  const show=id=>{$('vp').innerHTML=id?'<div style="position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000"><iframe src="https://www.youtube-nocookie.com/embed/'+id+'" style="position:absolute;inset:0;width:100%;height:100%;border:0" allowfullscreen></iframe></div>':''};
+  $('vs').onclick=()=>{const id=ytId($('vu').value);if(!id){$('vm').textContent='Geçerli bir YouTube bağlantısı girin.';return}
+    D.video={id};save();$('vm').textContent='✓ Kaydedildi. Siteye göndermek için üstteki "Değişiklikleri yayınla" düğmesine basın.';show(id)};
+  $('vx').onclick=()=>{delete D.video;save();videoUi()};
+  if(cv){show(cv);return}
+  try{const h=await fetch(SITE+'index.html?_='+Date.now()).then(r=>r.text());const m=h.match(/youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})/);
+    if(m){$('vm').textContent='Sitede şu an gösterilen video:';show(m[1])}}catch(e){}
+}
 function ayar(){
   const c=ghCfg();
   $('main').innerHTML='<h2 style="margin-top:0">GitHub bağlantısı</h2><p>Değişiklikleri doğrudan siteye göndermek için bir kez bağlantı kurulur. Bilgiler yalnızca bu tarayıcıda saklanır.</p>'+
@@ -241,6 +256,9 @@ async function publish(){
       D.degisiklikler[pg].forEach(ch=>{const el=els.find(e=>norm(e.textContent)===ch.ot);if(el){el.innerHTML=ch.nh;ok++}else miss++});
       f.text=ser(doc);f.dirty=true;
     }
+    if(D.video){const f=await getF('index.html');const re=/(youtube-nocookie\.com\/embed\/)[A-Za-z0-9_-]{11}/;
+      if(!re.test(f.text))throw new Error('Ana sayfada video çerçevesi bulunamadı.');
+      f.text=f.text.replace(re,'$1'+D.video.id);f.dirty=true;ok++}
     if(nNew){
       const nowD=new Date(),today={iso:nowD.toISOString().slice(0,10),tr:nowD.getDate()+' '+AYLAR[nowD.getMonth()]+' '+nowD.getFullYear()};
       const idx=await getF('index.html'),sm=await getF('sitemap.xml');
@@ -275,7 +293,7 @@ async function publish(){
     const t=await gh('/git/trees',{method:'POST',body:JSON.stringify({base_tree:bc.tree.sha,tree})});
     const cm=await gh('/git/commits',{method:'POST',body:JSON.stringify({message:'Editör: içerik güncellemesi ('+tree.length+' dosya)',tree:t.sha,parents:[ref.object.sha]})});
     await gh('/git/refs/heads/'+c.branch,{method:'PATCH',body:JSON.stringify({sha:cm.sha})});
-    D.degisiklikler={};D.yeni=[];try{localStorage.removeItem(LS)}catch(e){}setDirty(false);cur=null;
+    D.degisiklikler={};D.yeni=[];delete D.video;try{localStorage.removeItem(LS)}catch(e){}setDirty(false);cur=null;
     toast('Yayınlandı: '+tree.length+' dosya'+(miss?' · '+miss+' değişiklik uygulanamadı':'')+'. Site 1–2 dakikada güncellenir.');
     window.__pubResult={files:tree.length,ok,miss};
     render();
@@ -284,7 +302,7 @@ async function publish(){
 }
 $('pub').onclick=publish;
 $('dl').onclick=()=>{
-  const out={surum:2,tarih:new Date().toISOString(),sayfa_degisiklikleri:D.degisiklikler,yeni_yazilar:D.yeni};
+  const out={surum:2,tarih:new Date().toISOString(),sayfa_degisiklikleri:D.degisiklikler,video:D.video||null,yeni_yazilar:D.yeni};
   const b=new Blob([JSON.stringify(out,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ruya-degisiklikler-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('İndirildi. Dosyayı gönderebilirsiniz.')};
 $('out').onclick=()=>{sessionStorage.removeItem('ok');location.reload()};
 async function enter(){$('login').style.display='none';$('app').style.display='block';await boot()}
