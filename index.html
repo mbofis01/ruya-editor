@@ -4,7 +4,7 @@
 <style>
 :root{--bg:#0f1b2d;--gold:#b8892b;--ink:#1b2433;--mut:#6b7385;--line:#e3e0d8}
 *{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#f6f3ec}
-button,select{font:inherit}button{cursor:pointer}
+button,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}
 .btn{background:var(--gold);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600}
 .btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .btn.red{background:#fff;color:#a33;border:1px solid #e3b9b9}
@@ -16,8 +16,15 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 input[type=text],input[type=password],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
 #err{color:#a33;font-size:14px;min-height:20px;margin-top:10px}
 #app{display:none;min-height:100vh}
-header{background:var(--bg);color:#fff;padding:12px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
-header h1{font-size:18px;margin:0;flex:1}header .btn{padding:7px 12px;font-size:14px}
+header{background:var(--bg);color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;transition:background .2s}
+body[data-b=site] header{background:#4a2326}
+header h1{font-size:18px;margin:0;margin-right:8px}header .btn{padding:7px 12px;font-size:14px}
+.sp{flex:1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:7px 14px;font-size:14px;font-weight:600}
+.tab.on{background:#fff;color:var(--ink);border-color:#fff}
+.banner{display:none;background:#f6dcdc;color:#6b1f1f;border-bottom:1px solid #e3b9b9;padding:8px 20px;font-size:14px}
+body[data-b=site] .banner{display:block}
 .layout{display:grid;grid-template-columns:260px 1fr;gap:16px;max-width:1400px;margin:16px auto;padding:0 14px}
 @media(max-width:800px){.layout{grid-template-columns:1fr}}
 .side{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;align-self:start}
@@ -33,71 +40,122 @@ header h1{font-size:18px;margin:0;flex:1}header .btn{padding:7px 12px;font-size:
 #body td,#body th{border:1px solid var(--line);padding:6px 10px}
 .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}
 .note{font-size:13px;color:var(--mut);margin-top:6px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1b2433;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1b2433;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9;max-width:90vw;text-align:center}
 .dirty{color:#e6b94d;font-size:13px}
 #vf{width:100%;height:76vh;border:1px solid var(--line);border-radius:8px;background:#fff;transition:width .2s}
 #vf.mob{width:390px;display:block;margin:0 auto}
 .tip{background:#faf6ea;border:1px solid #eadfba;border-radius:8px;padding:8px 12px;font-size:14px}
+.warn{background:#fbeaea;border:1px solid #e3b9b9;border-radius:10px;padding:16px 18px;max-width:560px}
+.warn h2{margin:0 0 8px;font-size:20px;color:#6b1f1f}
 .cnt{font-size:13px;color:var(--mut)}
-</style></head><body>
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.gc{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.gc.ch{border-color:#2f9e6e;box-shadow:0 0 0 2px #cfeedd}
+.gc .im{height:130px;border-radius:6px;background:#eee center/contain no-repeat}
+.gc code{font-size:12px;word-break:break-all}
+.gc label.btn{margin:0;text-align:center;font-size:13px;padding:6px 10px;display:block}
+</style></head><body data-b="yazi">
 <div id="login"><form id="lf" autocomplete="on">
 <h1>Rüya Editörü</h1><p>Devam etmek için giriş yapın.</p>
 <label for="u">Kullanıcı adı</label><input type="text" id="u" autocomplete="username" required>
 <label for="p">Şifre</label><input type="password" id="p" autocomplete="current-password" required>
-<div id="err" role="alert"></div><button class="btn" style="width:100%;margin-top:6px">Giriş</button></form></div>
+<div id="err" role="alert"></div><button class="btn" id="lb" style="width:100%;margin-top:6px">Giriş</button></form></div>
 
 <div id="app">
-<header><h1>Rüya Editörü</h1><span id="dirty" class="dirty"></span>
+<header><h1>Rüya Editörü</h1>
+<div class="tabs"><button class="tab on" id="tab1" data-b="yazi">1 · Yazı ve video</button><button class="tab" id="tab2" data-b="site">2 · Tüm site düzenleme</button></div>
+<span class="sp"></span><span id="dirty" class="dirty"></span>
 <button class="btn" id="pub" style="background:#2f9e6e">Değişiklikleri yayınla</button><button class="btn sec" id="dl" title="Yayınlamadan yedek dosyası indir">Yedek indir</button><button class="btn sec" id="out">Çıkış</button></header>
+<div class="banner" id="banner"><b>Tüm site düzenleme bölümündesiniz.</b> Burada yapılan değişiklikler sitenin her yerini etkiler. Sadece yazı veya video eklemek için <b>1 · Yazı ve video</b> sekmesine dönün.</div>
 <div class="layout"><nav class="side" id="side"></nav><section class="main" id="main"></section></div></div>
 <div id="toast"></div>
 <script>
-const HASH="89c92a0954b5c03647b76116a65dd36fca7bbdca56e0f6e15208e3175ad648db",SALT="ruya-editor-v1";
-const SITE="https://mbofis01.github.io/ruya/";
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+/* Yayın aracı (Google Apps Script). GitHub anahtarı bu sayfada YOKTUR; araçta saklıdır. */
+const ENDPOINT="https://script.google.com/macros/s/AKfycbzITv7BOu7z7Ykq2QylV8FwiQjgJY5gQMJuB2ZCISuUNB9bSc-5Ry4Y-9KokhA_FgSa/exec";
+const SITE="https://hayirdirinsallah.com/",BRANCH="main";
 const $=id=>document.getElementById(id);
-let D=null,cur=null,mode='sayfa',PAGES=[],pageSel='',mob=false;
-const LS='ruya-editor-draft-v2';
-function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2400)}
+let D=null,CR=null,cur=null,bolum='yazi',mode='yeni',PAGES=[],pageSel='',mob=false,IMGS=null;
+const LS='ruya-editor-draft-v3';
+const MODES={yazi:['yeni','video'],site:['sayfa','gorsel']};
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
 function slug(t){const m={ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',â:'a',î:'i',û:'u'};return t.toLowerCase().replace(/[çğıöşüâîû]/g,c=>m[c]).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 const norm=s=>s.replace(/\s+/g,' ').trim();
+
+/* ---------- Yayın aracı ile konuşma ---------- */
+async function api(body){
+  let r;try{r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})}catch(e){throw new Error('Bağlantı kurulamadı. İnternetinizi kontrol edin.')}
+  let j;try{j=await r.json()}catch(e){throw new Error('Yayın aracından anlaşılmayan yanıt geldi.')}
+  if(j.durum!=='ok')throw new Error(j.mesaj||'Bilinmeyen hata');
+  return j;
+}
+async function gh(path,opt){opt=opt||{};
+  const j=await api({islem:'gh',k:CR.k,s:CR.s,yontem:opt.method||'GET',yol:path,govde:opt.body?JSON.parse(opt.body):null});
+  if(j.kod>=300)throw new Error(j.kod+' '+((j.veri&&j.veri.message)||''));
+  return j.veri}
+
+/* ---------- Açılış ---------- */
 async function boot(){
   const base=await fetch('data/icerik.json').then(r=>r.json());
   let d=null;try{d=JSON.parse(localStorage.getItem(LS))}catch(e){}
-  D=d||base;D.degisiklikler=D.degisiklikler||{};D.yeni=D.yeni||[];
-  await loadPages();render();setDirty(!!d);
+  D=d||base;D.degisiklikler=D.degisiklikler||{};D.yeni=D.yeni||[];D.gorseller={};
+  await loadPages();setBolum('yazi');
 }
 async function loadPages(){
   PAGES=[{p:'',t:'Ana sayfa (Bünyamin Hoca)',g:'Ana sayfa'}];
   try{
     const x=await fetch(SITE+'sitemap.xml').then(r=>r.text());
     const locs=[...x.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1].replace(SITE,'').replace(/^\/|\/$/g,'')).filter(Boolean);
-    const arts=D.yazilar;
+    const arts=D.yazilar||[];
     locs.forEach(p=>{
       if(p.startsWith('yazilar/')){const a=arts.find(a=>a.slug===p.split('/')[1]);PAGES.push({p,t:a?a.title:p,g:'Rüya yazıları'})}
       else if(p==='ruya-sembolleri')PAGES.push({p,t:'Rüya sembolleri (liste)',g:'Rüya sembolleri'});
       else if(p.startsWith('ruya-sembolleri/'))PAGES.push({p,t:p.split('/')[1].replace(/-/g,' '),g:'Rüya sembolleri'});
+      else if(p==='hakkinda'||p==='aydinlatma')PAGES.push({p,t:p==='hakkinda'?'Hakkında':'Aydınlatma metni',g:'Diğer sayfalar'});
     });
-  }catch(e){D.yazilar.forEach(a=>PAGES.push({p:'yazilar/'+a.slug,t:a.title,g:'Rüya yazıları'}))}
+  }catch(e){(D.yazilar||[]).forEach(a=>PAGES.push({p:'yazilar/'+a.slug,t:a.title,g:'Rüya yazıları'}))}
 }
-function setDirty(v){$('dirty').textContent=v?'● Yayınlanmamış değişiklik var':''}
-function save(){try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){}setDirty(true)}
-function nChanges(){return Object.values(D.degisiklikler).reduce((s,a)=>s+a.length,0)+(D.video?1:0)}
+const nYazi=()=>D.yeni.length+(D.video?1:0);
+const nSite=()=>Object.values(D.degisiklikler).reduce((s,a)=>s+a.length,0)+Object.keys(D.gorseller).length;
+function setDirty(){
+  const n=bolum==='yazi'?nYazi():nSite();
+  $('dirty').textContent=n?'● Yayınlanmamış değişiklik var':'';
+  $('tab1').textContent='1 · Yazı ve video'+(nYazi()?' ●':'');
+  $('tab2').textContent='2 · Tüm site düzenleme'+(nSite()?' ●':'');
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify(Object.assign({},D,{gorseller:{}})))}catch(e){}setDirty()}
+function setBolum(b){
+  if(b==='site'&&!sessionStorage.getItem('site-ok')){bolum='site';document.body.dataset.b='site';cur=null;siteGate();return}
+  bolum=b;mode=MODES[b][0];cur=null;render();
+}
+function siteGate(){
+  document.body.dataset.b='site';setDirty();
+  $('tab1').classList.remove('on');$('tab2').classList.add('on');
+  $('side').innerHTML='';
+  $('main').innerHTML='<div class="warn"><h2>Dikkat: tüm site düzenleme</h2><p>Bu bölümde sitenin <b>her sayfasındaki yazılar</b> ve <b>görseller</b> değiştirilebilir. Yapılan değişiklik doğrudan yayındaki siteyi etkiler.</p><p>Yalnızca yazı veya video eklemek istiyorsanız buraya girmenize gerek yok.</p><div class="row"><button class="btn sec" id="gb">← Yazı ve video bölümüne dön</button><button class="btn red" id="gc">Anladım, devam et</button></div></div>';
+  $('gb').onclick=()=>setBolum('yazi');
+  $('gc').onclick=()=>{sessionStorage.setItem('site-ok','1');setBolum('site')};
+}
 function render(){
-  const s=$('side');
-  s.innerHTML='<h3>Düzenle</h3><button class="it '+(mode==='sayfa'?'on':'')+'" data-m="sayfa">Sayfa metinleri <small>(tüm site)</small></button><button class="it '+(mode==='yeni'?'on':'')+'" data-m="yeni">Yeni makale ekle</button><button class="it '+(mode==='video'?'on':'')+'" data-m="video">YouTube videosu</button><button class="it '+(mode==='ayar'?'on':'')+'" data-m="ayar">GitHub bağlantısı</button>'+
-   (mode==='yeni'?'<h3>Yayınlanacak makaleler</h3>'+(D.yeni.map((a,i)=>'<button class="it '+(cur===i?'on':'')+'" data-k="'+i+'">'+esc(a.title)+'</button>').join('')||'<div class="note" style="margin:6px 10px">Henüz yok.</div>')+'<button class="btn" style="width:100%;margin-top:8px" id="new">+ Yeni makale</button>':'');
+  document.body.dataset.b=bolum;
+  $('tab1').classList.toggle('on',bolum==='yazi');$('tab2').classList.toggle('on',bolum==='site');
+  const s=$('side'),m=b=>'<button class="it '+(mode===b?'on':'')+'" data-m="'+b+'">';
+  if(bolum==='yazi')
+    s.innerHTML='<h3>Yazı ve video</h3>'+m('yeni')+'Yeni makale ekle</button>'+m('video')+'YouTube videosu</button>'+
+     (mode==='yeni'?'<h3>Yayınlanacak makaleler</h3>'+(D.yeni.map((a,i)=>'<button class="it '+(cur===i?'on':'')+'" data-k="'+i+'">'+esc(a.title)+'</button>').join('')||'<div class="note" style="margin:6px 10px">Henüz yok.</div>')+'<button class="btn" style="width:100%;margin-top:8px" id="new">+ Yeni makale</button>':'');
+  else
+    s.innerHTML='<h3>Tüm site</h3>'+m('sayfa')+'Sayfa metinleri <small>(tüm site)</small></button>'+m('gorsel')+'Görseller <small>(resimler)</small></button>';
   s.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;cur=null;render()});
   s.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{cur=+b.dataset.k;render()});
   if($('new'))$('new').onclick=()=>{D.yeni.push({slug:'yeni-yazi-'+(D.yeni.length+1),title:'Yeni makale',desc:'',body:'<h2>Başlık</h2><p>Metni buraya yazın.</p>'});cur=D.yeni.length-1;save();render()};
-  if(mode==='ayar')return ayar();
+  setDirty();
   if(mode==='video')return videoUi();
   if(mode==='sayfa')return visual();
-  if(cur===null)return $('main').innerHTML='<h2 style="margin-top:0">Yeni makale ekle</h2><p>Sol taraftaki <b>+ Yeni makale</b> düğmesiyle sıfırdan bir makale yazın. Makale <b>Rüya yazıları</b> bölümünün sonuna eklenir; kendi sayfası, ana sayfada kartı ve site haritası kaydı otomatik oluşur. Var olan yazıları değiştirmek için <b>Sayfa metinleri</b> bölümünü kullanın.</p><p class="note">Hazır olunca üstteki <b>Değişiklikleri yayınla</b> düğmesine basın.</p>';
+  if(mode==='gorsel')return gorselUi();
+  if(cur===null)return $('main').innerHTML='<h2 style="margin-top:0">Yeni makale ekle</h2><p>Sol taraftaki <b>+ Yeni makale</b> düğmesiyle sıfırdan bir makale yazın. Makale <b>Rüya yazıları</b> bölümünün sonuna eklenir; kendi sayfası, ana sayfada kartı ve site haritası kaydı otomatik oluşur.</p><p class="note">Hazır olunca üstteki <b>Değişiklikleri yayınla</b> düğmesine basın.</p>';
   art(D.yeni[cur]);
 }
-/* ---------- görsel sayfa editörü ---------- */
+/* ---------- görsel sayfa editörü (2. bölüm) ---------- */
 const BLOCK='p,li,div,h1,h2,h3,h4,h5,h6,ul,ol,section,table,tr,form,article,aside,nav,header,footer,blockquote,figure,main,dl,select,textarea,input,svg,img,iframe,details';
 const CAND='h1,h2,h3,h4,h5,h6,p,li,a,span,button,label,summary,figcaption,td,th,small,strong,em,blockquote,dt,dd,div';
 const SKIP='script,style,svg,select,textarea,input,option,noscript';
@@ -105,7 +163,7 @@ function visual(){
   const groups={};PAGES.forEach(p=>(groups[p.g]=groups[p.g]||[]).push(p));
   $('main').innerHTML='<div class="row" style="margin-top:0"><select id="ps">'+Object.keys(groups).map(g=>'<optgroup label="'+g+'">'+groups[g].map(p=>'<option value="'+esc(p.p)+'">'+esc(p.t)+'</option>').join('')+'</optgroup>').join('')+'</select>'+
    '<button class="btn sec" id="mb">'+(mob?'Bilgisayar görünümü':'Telefon görünümü')+'</button><button class="btn red" id="rs">Bu sayfadaki değişiklikleri sıfırla</button><span class="cnt" id="cn"></span></div>'+
-   '<div class="tip" style="margin:10px 0">Düzenlemek istediğiniz yazıya doğrudan tıklayıp yazın. Değişen yerler yeşil çerçeveyle işaretlenir. Satır başı (Enter) kapalıdır; sayfanın düzeni bozulmaz. Bitirince üstteki <b>Değişiklikleri yayınla</b> düğmesine basın; değişiklikler doğrudan siteye gönderilir.</div><iframe id="vf" sandbox="allow-same-origin" title="Sayfa"></iframe>';
+   '<div class="tip" style="margin:10px 0">Düzenlemek istediğiniz yazıya doğrudan tıklayıp yazın. Değişen yerler yeşil çerçeveyle işaretlenir. Satır başı (Enter) kapalıdır; sayfanın düzeni bozulmaz. Bitirince üstteki <b>Değişiklikleri yayınla</b> düğmesine basın.</div><iframe id="vf" sandbox="allow-same-origin" title="Sayfa"></iframe>';
   $('ps').value=pageSel||PAGES[0].p;pageSel=$('ps').value;
   $('ps').onchange=()=>{pageSel=$('ps').value;openPage()};
   $('mb').onclick=()=>{mob=!mob;$('vf').classList.toggle('mob',mob);$('mb').textContent=mob?'Bilgisayar görünümü':'Telefon görünümü'};
@@ -155,9 +213,49 @@ function setup(doc,path){
   },true);
   count();
 }
-function count(){const n=nChanges();$('cn').textContent=chosenInfo()+(n?' · Toplam '+n+' değişiklik':'')}
+function count(){const n=nSite();$('cn').textContent=chosenInfo()+(n?' · Toplam '+n+' değişiklik':'')}
 function chosenInfo(){const d=$('vf').contentDocument;return d?d.querySelectorAll('[data-ed]').length+' düzenlenebilir metin':''}
-/* ---------- yeni yazı ---------- */
+
+/* ---------- görseller (2. bölüm) ---------- */
+function resizeImg(file,path){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      const ext=path.split('.').pop().toLowerCase(),type=ext==='png'?'image/png':ext==='webp'?'image/webp':'image/jpeg';
+      let max=2000,q=.86,u;
+      for(let i=0;i<4;i++){
+        const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k);
+        const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+        if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}
+        x.drawImage(im,0,0,w,h);u=c.toDataURL(type,q);
+        if(u.length<3.2e6)break;max=Math.round(max*.75);q=Math.max(.6,q-.08);
+      }
+      URL.revokeObjectURL(url);res(u);
+    };
+    im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Bu dosya görsel olarak okunamadı.'))};
+    im.src=url;
+  });
+}
+async function gorselUi(){
+  $('main').innerHTML='<h2 style="margin-top:0">Site görselleri</h2><div class="tip">Değiştirmek istediğiniz görselin altındaki <b>Değiştir</b> düğmesiyle yeni bir resim seçin. Yeni resim, eskisinin yerine aynı adla geçer; sitenin her yerinde otomatik değişir. Resimler yayınlanmadan önce otomatik küçültülür. Bitirince <b>Değişiklikleri yayınla</b> düğmesine basın. Not: Yayından sonra eski resim bazı ziyaretçilerde birkaç dakika görünebilir.</div><div class="gal" id="gl"><div class="note">Yükleniyor…</div></div>';
+  if(!IMGS){
+    try{const ref=await gh('/git/ref/heads/'+BRANCH),bc=await gh('/git/commits/'+ref.object.sha),t=await gh('/git/trees/'+bc.tree.sha+'?recursive=1');
+      IMGS=t.tree.filter(x=>x.type==='blob'&&/^assets\/.+\.(jpe?g|png|webp)$/i.test(x.path)).map(x=>x.path).sort()}
+    catch(e){$('gl').innerHTML='<div class="note">Görseller listelenemedi: '+esc(e.message)+'</div>';return}
+  }
+  const g=$('gl');g.innerHTML='';
+  IMGS.forEach(p=>{
+    const ch=D.gorseller[p],c=document.createElement('div');c.className='gc'+(ch?' ch':'');
+    c.innerHTML='<div class="im" style="background-image:url(\''+(ch?ch:SITE+p+'?_='+Date.now())+'\')"></div><code>'+esc(p.replace('assets/',''))+'</code>'+
+     '<label class="btn sec">'+(ch?'Başka resim seç':'Değiştir')+'<input type="file" accept="image/*" hidden></label>'+(ch?'<button class="btn red" type="button" style="padding:5px 10px;font-size:13px">Geri al</button>':'');
+    c.querySelector('input').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+      try{D.gorseller[p]=await resizeImg(f,p);setDirty();gorselUi();toast('Görsel hazır. Yayınlamak için üstteki düğmeye basın.')}catch(er){toast(er.message)}};
+    const rb=c.querySelector('button');if(rb)rb.onclick=()=>{delete D.gorseller[p];setDirty();gorselUi()};
+    g.appendChild(c);
+  });
+}
+
+/* ---------- yeni yazı (1. bölüm) ---------- */
 function art(a){
   $('main').innerHTML='<label>Başlık</label><input type="text" id="t" value="'+esc(a.title)+'"><label>Kısa açıklama (140–160 karakter)</label><textarea id="d" rows="2">'+esc(a.desc)+'</textarea><div class="note" id="dc"></div>'+
   '<label>Adres: <code id="sl"></code></label><label>Yazı</label><div class="tb">'+
@@ -173,14 +271,8 @@ function art(a){
   $('del').onclick=()=>{if(confirm('Bu yazı silinsin mi?')){D.yeni.splice(cur,1);cur=null;save();render()}};
 }
 
-/* ---------- GitHub'a yayınla ---------- */
-const GH_KEY='ruya-editor-gh-v1';
+/* ---------- yayınlama ---------- */
 const AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
-function ghCfg(){try{return Object.assign({repo:'mbofis01/ruya',branch:'main'},JSON.parse(localStorage.getItem(GH_KEY))||{})}catch(e){return {repo:'mbofis01/ruya',branch:'main'}}}
-async function gh(path,opt){opt=opt||{};const c=ghCfg();
-  const r=await fetch('https://api.github.com/repos/'+c.repo+path,Object.assign({},opt,{headers:{'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'}}));
-  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error(r.status+' '+m)}
-  return r.json()}
 const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 const ser=doc=>'<!doctype html>\n'+doc.documentElement.outerHTML+'\n';
 const parse=t=>new DOMParser().parseFromString(t,'text/html');
@@ -197,16 +289,6 @@ async function videoUi(){
   if(cv){show(cv);return}
   try{const h=await fetch(SITE+'index.html?_='+Date.now()).then(r=>r.text());const m=h.match(/data-yt="([A-Za-z0-9_-]{11})"/)||h.match(/youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})/);
     if(m){$('vm').textContent='Sitede şu an gösterilen video:';show(m[1])}}catch(e){}
-}
-function ayar(){
-  const c=ghCfg();
-  $('main').innerHTML='<h2 style="margin-top:0">GitHub bağlantısı</h2><p>Değişiklikleri doğrudan siteye göndermek için bir kez bağlantı kurulur. Bilgiler yalnızca bu tarayıcıda saklanır.</p>'+
-  '<div class="tip"><b>Anahtar (token) nasıl alınır?</b><ol style="margin:6px 0 0 18px;padding:0"><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> adresini açın.</li><li>Ad: <i>ruya-editor</i>. Süre: istediğiniz (ör. 1 yıl).</li><li><b>Repository access → Only select repositories → ruya</b> seçin.</li><li><b>Permissions → Repository permissions → Contents → Read and write</b> yapın.</li><li><b>Generate token</b> ile oluşturup çıkan anahtarı aşağıya yapıştırın.</li></ol></div>'+
-  '<label>Depo (kullanıcı/depo)</label><input type="text" id="gr" value="'+esc(c.repo)+'"><label>Dal</label><input type="text" id="gb" value="'+esc(c.branch)+'"><label>Anahtar (token)</label><input type="password" id="gt" value="'+esc(c.token||'')+'" autocomplete="off" placeholder="github_pat_...">'+
-  '<div class="row"><button class="btn" id="gs">Kaydet ve dene</button><button class="btn red" id="gx">Anahtarı sil</button></div><div class="note" id="gm"></div>';
-  $('gs').onclick=async()=>{localStorage.setItem(GH_KEY,JSON.stringify({repo:$('gr').value.trim(),branch:$('gb').value.trim()||'main',token:$('gt').value.trim()}));
-    $('gm').textContent='Deneniyor…';try{const r=await gh('');$('gm').textContent=r.permissions&&r.permissions.push===false?'Bağlandı ama yazma izni yok. Contents: Read and write olmalı.':'✓ Bağlantı çalışıyor: '+r.full_name}catch(e){$('gm').textContent='Hata: '+e.message}};
-  $('gx').onclick=()=>{localStorage.removeItem(GH_KEY);ayar()};
 }
 function sanitize(html){
   const d=parse('<body>'+html+'</body>');const b=d.body;
@@ -238,25 +320,28 @@ function makeArticle(tpl,a,slug,prev,today){
   return ser(doc);
 }
 async function publish(){
-  const c=ghCfg();
-  if(!c.token){mode='ayar';cur=null;render();return toast('Önce GitHub bağlantısını kurun.')}
-  const nCh=nChanges(),nNew=D.yeni.length;
-  if(!nCh&&!nNew)return toast('Yayınlanacak değişiklik yok.');
-  if(D.yeni.some(a=>!a.title.trim()||a.title==='Yeni makale')&&!confirm('Başlığı değiştirilmemiş bir makale var. Yine de yayınlansın mı?'))return;
-  if(!confirm('Yayınlanacak: '+nCh+' metin değişikliği, '+nNew+' yeni makale. Devam edilsin mi?'))return;
+  const scope=bolum;
+  const nCh=scope==='site'?nSite():0,nNew=scope==='yazi'?D.yeni.length:0,hasVid=scope==='yazi'&&!!D.video;
+  if(!nCh&&!nNew&&!hasVid)return toast('Bu bölümde yayınlanacak değişiklik yok.');
+  if(scope==='yazi'&&D.yeni.some(a=>!a.title.trim()||a.title==='Yeni makale')&&!confirm('Başlığı değiştirilmemiş bir makale var. Yine de yayınlansın mı?'))return;
+  const ozet=scope==='yazi'?[nNew?nNew+' yeni makale':'',hasVid?'1 video değişikliği':''].filter(Boolean).join(', '):nCh+' site değişikliği (metin/görsel)';
+  if(!confirm('Yayınlanacak: '+ozet+'. Devam edilsin mi?'))return;
   const btn=$('pub');btn.disabled=true;const say=t=>btn.textContent=t;
   try{
     say('Hazırlanıyor…');
-    const files={},fetched={};
-    const getRaw=async p=>{if(fetched[p]===undefined){const j=await gh('/contents/'+p.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(c.branch));fetched[p]=dec(j.content)}return fetched[p]};
+    const files={},bins={},fetched={};
+    const getRaw=async p=>{if(fetched[p]===undefined){const j=await gh('/contents/'+p.split('/').map(encodeURIComponent).join('/')+'?ref='+BRANCH);fetched[p]=dec(j.content)}return fetched[p]};
     const getF=async p=>{if(!files[p])files[p]={text:await getRaw(p)};return files[p]};
     let miss=0,ok=0;
-    for(const pg of Object.keys(D.degisiklikler)){
-      const f=await getF((pg?pg+'/':'')+'index.html');const doc=parse(f.text);const els=pick(doc);
-      D.degisiklikler[pg].forEach(ch=>{const el=els.find(e=>norm(e.textContent)===ch.ot);if(el){el.innerHTML=ch.nh;ok++}else miss++});
-      f.text=ser(doc);f.dirty=true;
+    if(scope==='site'){
+      for(const pg of Object.keys(D.degisiklikler)){
+        const f=await getF((pg?pg+'/':'')+'index.html');const doc=parse(f.text);const els=pick(doc);
+        D.degisiklikler[pg].forEach(ch=>{const el=els.find(e=>norm(e.textContent)===ch.ot);if(el){el.innerHTML=ch.nh;ok++}else miss++});
+        f.text=ser(doc);f.dirty=true;
+      }
+      for(const p of Object.keys(D.gorseller)){bins[p]=D.gorseller[p].split(',')[1];ok++}
     }
-    if(D.video){const f=await getF('index.html');
+    if(hasVid){const f=await getF('index.html');
       const m=f.text.match(/data-yt="([A-Za-z0-9_-]{11})"/)||f.text.match(/youtube-nocookie\.com\/embed\/([A-Za-z0-9_-]{11})/);
       if(!m)throw new Error('Ana sayfada video alanı bulunamadı.');
       f.text=f.text.split(m[1]).join(D.video.id);f.dirty=true;ok++}
@@ -275,7 +360,6 @@ async function publish(){
         if(used.has(slg))throw new Error('Bu başlıkla bir yazı zaten var: '+a.title);
         used.add(slg);n++;
         files['yazilar/'+slg+'/index.html']={text:makeArticle(tpl,a,slg,prev,today),dirty:true};
-        // önceki yazıya "sonraki" bağlantısı
         const pf=await getF('yazilar/'+prev.slug+'/index.html');const pd=parse(pf.text);const pn=pd.querySelector('.prevnext');
         if(pn){pn.querySelector('a.next')&&pn.querySelector('a.next').remove();pn.insertAdjacentHTML('beforeend','<a class="pn next" href="../../yazilar/'+slg+'/"><small>Sonraki yazı →</small><span>'+esc(a.title)+'</span></a>');pf.text=ser(pd);pf.dirty=true}
         const card=idoc.createElement('template');card.innerHTML='<a class="enc-card reveal" href="yazilar/'+slg+'/"><span class="no">'+n+'</span><h3>'+esc(a.title)+'</h3><p>'+esc(a.desc||'')+'</p><span class="more">Yazıyı oku →</span></a>';
@@ -286,15 +370,20 @@ async function publish(){
       idx.text=ser(idoc);idx.dirty=true;
     }
     say('Gönderiliyor…');
-    const ref=await gh('/git/ref/heads/'+c.branch);const bc=await gh('/git/commits/'+ref.object.sha);
+    const ref=await gh('/git/ref/heads/'+BRANCH);const bc=await gh('/git/commits/'+ref.object.sha);
     const tree=[];
     for(const p of Object.keys(files)){if(!files[p].dirty)continue;
       const b=await gh('/git/blobs',{method:'POST',body:JSON.stringify({content:files[p].text,encoding:'utf-8'})});
       tree.push({path:p,mode:'100644',type:'blob',sha:b.sha})}
+    for(const p of Object.keys(bins)){
+      const b=await gh('/git/blobs',{method:'POST',body:JSON.stringify({content:bins[p],encoding:'base64'})});
+      tree.push({path:p,mode:'100644',type:'blob',sha:b.sha})}
+    if(!tree.length)throw new Error('Gönderilecek dosya oluşmadı.');
     const t=await gh('/git/trees',{method:'POST',body:JSON.stringify({base_tree:bc.tree.sha,tree})});
-    const cm=await gh('/git/commits',{method:'POST',body:JSON.stringify({message:'Editör: içerik güncellemesi ('+tree.length+' dosya)',tree:t.sha,parents:[ref.object.sha]})});
-    await gh('/git/refs/heads/'+c.branch,{method:'PATCH',body:JSON.stringify({sha:cm.sha})});
-    D.degisiklikler={};D.yeni=[];delete D.video;try{localStorage.removeItem(LS)}catch(e){}setDirty(false);cur=null;
+    const cm=await gh('/git/commits',{method:'POST',body:JSON.stringify({message:'Editör ('+(scope==='yazi'?'yazı/video':'tüm site')+'): içerik güncellemesi ('+tree.length+' dosya)',tree:t.sha,parents:[ref.object.sha]})});
+    await gh('/git/refs/heads/'+BRANCH,{method:'PATCH',body:JSON.stringify({sha:cm.sha})});
+    if(scope==='yazi'){D.yeni=[];delete D.video}else{D.degisiklikler={};D.gorseller={};IMGS=null}
+    save();cur=null;
     toast('Yayınlandı: '+tree.length+' dosya'+(miss?' · '+miss+' değişiklik uygulanamadı':'')+'. Site 1–2 dakikada güncellenir.');
     window.__pubResult={files:tree.length,ok,miss};
     render();
@@ -302,12 +391,15 @@ async function publish(){
   finally{btn.disabled=false;say('Değişiklikleri yayınla')}
 }
 $('pub').onclick=publish;
+$('tab1').onclick=()=>setBolum('yazi');$('tab2').onclick=()=>setBolum('site');
 $('dl').onclick=()=>{
-  const out={surum:2,tarih:new Date().toISOString(),sayfa_degisiklikleri:D.degisiklikler,video:D.video||null,yeni_yazilar:D.yeni};
+  const out={surum:3,tarih:new Date().toISOString(),sayfa_degisiklikleri:D.degisiklikler,video:D.video||null,yeni_yazilar:D.yeni,degisen_gorseller:Object.keys(D.gorseller)};
   const b=new Blob([JSON.stringify(out,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ruya-degisiklikler-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('İndirildi. Dosyayı gönderebilirsiniz.')};
-$('out').onclick=()=>{sessionStorage.removeItem('ok');location.reload()};
+$('out').onclick=()=>{sessionStorage.clear();location.reload()};
 async function enter(){$('login').style.display='none';$('app').style.display='block';await boot()}
-$('lf').onsubmit=async e=>{e.preventDefault();const h=await sha(SALT+'|'+$('u').value.trim()+'|'+$('p').value);
-  if(h===HASH){sessionStorage.setItem('ok','1');enter()}else{$('err').textContent='Kullanıcı adı veya şifre hatalı.'}};
-if(sessionStorage.getItem('ok')==='1')enter();
+$('lf').onsubmit=async e=>{e.preventDefault();const b=$('lb');b.disabled=true;$('err').textContent='';
+  const c={k:$('u').value.trim(),s:$('p').value};
+  try{await api({islem:'giris',k:c.k,s:c.s});CR=c;sessionStorage.setItem('ed-cr',JSON.stringify(c));enter()}
+  catch(er){$('err').textContent=er.message}finally{b.disabled=false}};
+try{const c=JSON.parse(sessionStorage.getItem('ed-cr'));if(c&&c.k){CR=c;enter()}}catch(e){}
 </script></body></html>
