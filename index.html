@@ -351,7 +351,7 @@ async function publish(){
       const idoc=parse(idx.text);const cards=[...idoc.querySelectorAll('a.enc-card[href^="yazilar/"]')];
       if(!cards.length)throw new Error('Ana sayfada yazı kartları bulunamadı.');
       const grid=cards[0].parentElement;
-      let n=cards.length;const last=cards[cards.length-1];
+      const num=c=>parseInt(c.querySelector('.no').textContent,10)||0;let n=Math.max(cards.length,...cards.map(num));const last=cards.reduce((b,c)=>num(c)>=num(b)?c:b,cards[0]);
       let prev={slug:last.getAttribute('href').split('/')[1],title:last.querySelector('h3').textContent};
       const tpl=await getRaw('yazilar/'+prev.slug+'/index.html');
       const used=new Set(cards.map(x=>x.getAttribute('href').split('/')[1]));
@@ -363,7 +363,7 @@ async function publish(){
         const pf=await getF('yazilar/'+prev.slug+'/index.html');const pd=parse(pf.text);const pn=pd.querySelector('.prevnext');
         if(pn){pn.querySelector('a.next')&&pn.querySelector('a.next').remove();pn.insertAdjacentHTML('beforeend','<a class="pn next" href="../../yazilar/'+slg+'/"><small>Sonraki yazı →</small><span>'+esc(a.title)+'</span></a>');pf.text=ser(pd);pf.dirty=true}
         const card=idoc.createElement('template');card.innerHTML='<a class="enc-card reveal" href="yazilar/'+slg+'/"><span class="no">'+n+'</span><h3>'+esc(a.title)+'</h3><p>'+esc(a.desc||'')+'</p><span class="more">Yazıyı oku →</span></a>';
-        grid.appendChild(card.content.firstChild);
+        grid.prepend(card.content.firstChild);
         sm.text=sm.text.replace('</urlset>','  <url><loc>'+SITE+'yazilar/'+slg+'/</loc><lastmod>'+today.iso+'</lastmod></url>\n</urlset>');sm.dirty=true;
         prev={slug:slg,title:a.title};
       }
