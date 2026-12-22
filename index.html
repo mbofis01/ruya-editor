@@ -314,7 +314,7 @@ function makeArticle(tpl,a,slug,prev,today){
   const h=doc.querySelector('.sub-hero');h.querySelector('small').textContent='RÜYA YAZILARI';h.querySelector('h1').textContent=title;
   h.querySelector('h1').nextElementSibling.textContent=desc;
   const m=h.querySelector('.art-meta');if(m)m.innerHTML='Yazan: <strong>Bünyamin Hoca</strong> · Son güncelleme: '+today.tr;
-  const w=doc.querySelector('.art-wrap');w.className='art-wrap solo';w.querySelector('article.art').innerHTML=sanitize(a.body);
+  const w=doc.querySelector('.art-wrap');w.className='art-wrap solo';const tc=w.querySelector('aside.toc');if(tc)tc.remove();w.querySelector('article.art').innerHTML=sanitize(a.body);
   const pn=doc.querySelector('.prevnext');
   if(pn)pn.innerHTML=prev?'<a class="pn prev" href="../../yazilar/'+prev.slug+'/"><small>← Önceki yazı</small><span>'+esc(prev.title)+'</span></a>':'';
   return ser(doc);
